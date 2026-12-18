@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agri News Sentiment Monitor | ICAR-IASRI</title>
+  <meta name="description" content="Daily sentiment analysis of agriculture and agri-market news in India – ICAR-Indian Agricultural Statistics Research Institute." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <script src="/static/vendor/echarts.min.js"></script>
+  <script src="/static/vendor/lucide.min.js"></script>
+</head>
+<body>
+  <!-- ================= Institutional header ================= -->
+  <header class="inst-header">
+    <div class="container inst-inner">
+      <a href="https://www.iasri.res.in/" target="_blank" rel="noopener" class="inst-logo" title="Visit ICAR-IASRI website">
+        <img src="/static/assets/icar-iasri-banner.png" alt="ICAR – Indian Agricultural Statistics Research Institute, An ISO 9001:2015 Certified Institute" />
+      </a>
+      <div class="inst-meta">
+        <span class="live-pill" id="livePill"><span class="dot"></span><span id="liveText">Connecting…</span></span>
+        <a class="inst-link" href="https://www.iasri.res.in/" target="_blank" rel="noopener"><i data-lucide="external-link"></i> iasri.res.in</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= Navigation ================= -->
+  <nav class="main-nav" id="mainNav">
+    <div class="container nav-inner">
+      <a href="#top" class="brand"><span class="brand-mark">🌾</span><span>Agri<b>Sentiment</b></span></a>
+      <button class="nav-toggle" id="navToggle" aria-label="Menu"><i data-lucide="menu"></i></button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#dashboard">Dashboard</a></li>
+        <li><a href="#trends">Trends</a></li>
+        <li><a href="#insights">Insights</a></li>
+        <li><a href="#news">News Feed</a></li>
+        <li><a href="#method">Methodology</a></li>
+        <li><a href="#sources">Sources</a></li>
+        <li><a href="#developers">Developers</a></li>
+      </ul>
+      <button class="icon-btn" id="themeToggle" title="Switch light / dark"><i data-lucide="moon"></i></button>
+    </div>
+  </nav>
+
+  <!-- ================= Hero ================= -->
+  <section class="hero" id="top">
+    <div class="hero-bg" aria-hidden="true">
+      <svg viewBox="0 0 1440 260" preserveAspectRatio="none" class="hero-fields">
+        <path d="M0,180 C240,120 480,220 720,170 C960,120 1200,200 1440,150 L1440,260 L0,260 Z" fill="rgba(224,180,60,.18)"/>
+        <path d="M0,210 C300,170 520,250 820,205 C1080,165 1260,235 1440,200 L1440,260 L0,260 Z" fill="rgba(255,255,255,.08)"/>
+        <path d="M0,235 C260,215 600,260 900,232 C1150,210 1320,250 1440,236 L1440,260 L0,260 Z" class="hero-base"/>
+      </svg>
+    </div>
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow"><i data-lucide="sprout"></i> Updated automatically every day</span>
+        <h1>Agricultural News<br/><span class="hl">Sentiment Monitor</span></h1>
+        <p class="hindi">कृषि समाचार भावना विश्लेषण डैशबोर्ड</p>
+        <p class="lead">Tracking the mood of India's farm economy from government press releases (PIB), leading newspapers and agri-market news. Every headline is screened for agriculture relevance, scored by five sentiment models and combined into a single ensemble score.</p>
+        <div class="hero-actions">
+          <a href="#dashboard" class="btn btn-gold"><i data-lucide="layout-dashboard"></i> Explore dashboard</a>
+          <a href="#method" class="btn btn-ghost"><i data-lucide="workflow"></i> How it works</a>
+        </div>
+        <div class="hero-stats">
+          <div><b id="heroTotal">–</b><span>headlines analysed</span></div>
+          <div><b id="heroSources">–</b><span>news sources</span></div>
+          <div><b>5</b><span>sentiment models</span></div>
+        </div>
+      </div>
+      <div class="hero-card glass">
+        <div class="hc-head">
+          <div>
+            <h3>Agri Sentiment Index</h3>
+            <p id="gaugeDate">Latest day</p>
+          </div>
+          <span class="mood-chip" id="moodChip">—</span>
+        </div>
+        <div id="gaugeChart" class="gauge"></div>
+        <div class="hc-foot">
+          <div><span>Ensemble score</span><b id="gaugeScore">–</b></div>
+          <div><span>Headlines today</span><b id="gaugeCount">–</b></div>
+          <div><span>Period index</span><b id="gaugePeriod">–</b></div>
+        </div>
+        <p class="hc-note">Index = (ensemble score + 1) × 50 · 0 = very negative, 50 = neutral, 100 = very positive</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="demo-banner hidden" id="demoBanner">
+    <i data-lucide="info"></i>
+    <span>You are viewing <b>demo data</b>. It will be replaced automatically after the first live news update finishes.</span>
+  </div>
+
+  <!-- ================= Filter bar ================= -->
+  <div class="filter-bar" id="filterBar">
+    <div class="container fb-inner">
+      <div class="chip-group" id="rangeChips">
+        <button data-range="7">7D</button>
+        <button data-range="30" class="active">30D</button>
+        <button data-range="90">90D</button>
+        <button data-range="365">1Y</button>
+        <button data-range="all">All</button>
+      </div>
+      <div class="date-inputs">
+        <input type="date" id="startDate" aria-label="Start date" />
+        <span>→</span>
+        <input type="date" id="endDate" aria-label="End date" />
+      </div>
+      <div class="dropdown" id="sourceDropdown">
+        <button class="select-btn" id="sourceBtn"><i data-lucide="newspaper"></i><span id="sourceLabel">All sources</span><i data-lucide="chevron-down"></i></button>
+        <div class="dropdown-menu" id="sourceMenu"></div>
+      </div>
+      <div class="select-wrap">
+        <i data-lucide="tag"></i>
+        <select id="topicSelect" aria-label="Topic"><option value="all">All topics</option></select>
+      </div>
+      <div class="search-wrap">
+        <i data-lucide="search"></i>
+        <input type="search" id="searchInput" placeholder="Search headlines… e.g. wheat, MSP, monsoon" />
+      </div>
+      <button class="btn btn-green btn-sm" id="refreshBtn" title="Fetch the latest news now"><i data-lucide="refresh-cw"></i><span>Update now</span></button>
+    </div>
+  </div>
+
+  <main>
+    <!-- ================= KPIs ================= -->
+    <section class="section" id="dashboard">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="kicker">Overview</span>
+            <h2>Sentiment at a glance</h2>
+          </div>
+          <p class="muted" id="periodText">—</p>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-icon g"><i data-lucide="newspaper"></i></div><div><span>Headlines analysed</span><b data-count id="kpiTotal">0</b><small id="kpiTotalDelta"></small></div></div>
+          <div class="kpi"><div class="kpi-icon w"><i data-lucide="gauge"></i></div><div><span>Average ensemble score</span><b id="kpiAvg">–</b><small id="kpiAvgDelta"></small></div></div>
+          <div class="kpi"><div class="kpi-icon pos"><i data-lucide="trending-up"></i></div><div><span>Positive headlines</span><b id="kpiPos">–</b><small id="kpiPosN"></small></div></div>
+          <div class="kpi"><div class="kpi-icon neu"><i data-lucide="minus"></i></div><div><span>Neutral headlines</span><b id="kpiNeu">–</b><small id="kpiNeuN"></small></div></div>
+          <div class="kpi"><div class="kpi-icon neg"><i data-lucide="trending-down"></i></div><div><span>Negative headlines</span><b id="kpiNeg">–</b><small id="kpiNegN"></small></div></div>
+          <div class="kpi"><div class="kpi-icon s"><i data-lucide="users"></i></div><div><span>Model agreement</span><b id="kpiAgree">–</b><small id="kpiPub"></small></div></div>
+        </div>
+
+        <div class="grid g-2-1">
+          <div class="card" id="trends">
+            <div class="card-head">
+              <div><h3><i data-lucide="line-chart"></i> Sentiment trend</h3><p>Average ensemble score per period, with headline volume</p></div>
+              <div class="card-tools">
+                <div class="seg" id="granSeg">
+                  <button data-g="day" class="active">Daily</button><button data-g="week">Weekly</button><button data-g="month">Monthly</button>
+                </div>
+                <label class="switch"><input type="checkbox" id="modelLines" /><span></span> Models</label>
+              </div>
+            </div>
+            <div id="trendChart" class="chart chart-lg"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h3><i data-lucide="pie-chart"></i> Sentiment mix</h3><p>Share of headlines by ensemble label</p></div></div>
+            <div id="donutChart" class="chart chart-lg"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Insights ================= -->
+    <section class="section alt" id="insights">
+      <div class="container">
+        <div class="section-head">
+          <div><span class="kicker">Insights</span><h2>Where the sentiment comes from</h2></div>
+        </div>
+        <div class="grid g-2">
+          <div class="card">
+            <div class="card-head">
+              <div><h3><i data-lucide="building-2"></i> By source</h3><p>Average ensemble score · bar label shows headline count</p></div>
+              <div class="seg" id="srcSeg"><button data-k="source" class="active">Feeds</button><button data-k="publisher">Publishers</button></div>
+            </div>
+            <div id="sourceChart" class="chart chart-md"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h3><i data-lucide="wheat"></i> By agricultural topic</h3><p>Positive / neutral / negative share in each theme</p></div></div>
+            <div id="topicChart" class="chart chart-md"></div>
+          </div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-head"><div><h3><i data-lucide="calendar-days"></i> Daily sentiment calendar</h3><p>Last 12 months · each square is one day's average score (click a day to read its news)</p></div></div>
+          <div id="calendarChart" class="chart chart-cal"></div>
+        </div>
+
+        <div class="grid g-2 mt">
+          <div class="card">
+            <div class="card-head"><div><h3><i data-lucide="cpu"></i> Model comparison</h3><p>Label distribution by model, with ensemble weight</p></div></div>
+            <div id="modelChart" class="chart chart-md"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h3><i data-lucide="grid-3x3"></i> Model agreement</h3><p>Pearson correlation between model scores</p></div></div>
+            <div id="corrChart" class="chart chart-md"></div>
+          </div>
+        </div>
+
+        <div class="grid g-1-1-1 mt">
+          <div class="card span-2">
+            <div class="card-head"><div><h3><i data-lucide="hash"></i> Trending words</h3><p>Size = how often it appears · colour = average sentiment of its headlines · click to search</p></div></div>
+            <div class="word-cloud" id="wordCloud"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h3><i data-lucide="sparkles"></i> Extremes</h3><p>Most positive & negative headlines</p></div></div>
+            <div class="extremes" id="extremes"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= News feed ================= -->
+    <section class="section" id="news">
+      <div class="container">
+        <div class="section-head">
+          <div><span class="kicker">Latest headlines</span><h2>Scored news feed</h2></div>
+          <div class="feed-tools">
+            <div class="seg" id="sentSeg">
+              <button data-s="all" class="active">All</button>
+              <button data-s="positive" class="s-pos">Positive</button>
+              <button data-s="neutral" class="s-neu">Neutral</button>
+              <button data-s="negative" class="s-neg">Negative</button>
+            </div>
+            <div class="select-wrap sm">
+              <i data-lucide="arrow-up-down"></i>
+              <select id="sortSelect">
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="positive">Most positive</option>
+                <option value="negative">Most negative</option>
+                <option value="relevance">Most relevant</option>
+              </select>
+            </div>
+            <a class="btn btn-outline btn-sm" id="exportBtn" href="#"><i data-lucide="download"></i> CSV</a>
+          </div>
+        </div>
+        <p class="muted feed-count" id="feedCount"></p>
+        <div class="feed" id="feed"></div>
+        <div class="center"><button class="btn btn-outline" id="loadMore"><i data-lucide="chevrons-down"></i> Load more</button></div>
+      </div>
+    </section>
+
+    <!-- ================= Methodology ================= -->
+    <section class="section alt" id="method">
+      <div class="container">
+        <div class="section-head center-head">
+          <div><span class="kicker">Methodology</span><h2>From news to one sentiment score</h2>
+          <p class="muted">The same research pipeline used at ICAR-IASRI, now running automatically every day.</p></div>
+        </div>
+        <div class="pipeline">
+          <div class="step"><div class="step-ic"><i data-lucide="rss"></i></div><h4>1. Data collection</h4><p>RSS feeds & news APIs: PIB, Ministry of Agriculture, newspapers and agri-market news, collected <b id="updTimes">twice daily</b>.</p></div>
+          <div class="arrow"><i data-lucide="chevron-right"></i></div>
+          <div class="step"><div class="step-ic"><i data-lucide="file-text"></i></div><h4>2. Articles</h4><p>Headlines are cleaned, de-duplicated across sources and time-stamped in IST.</p></div>
+          <div class="arrow"><i data-lucide="chevron-right"></i></div>
+          <div class="step"><div class="step-ic"><i data-lucide="filter"></i></div><h4>3. Sort (Agriculture)</h4><p>Zero-shot classification with <b>BART-large-MNLI</b>; kept only if r-score &gt; <b id="cutoffVal">0.8</b>.</p></div>
+          <div class="arrow"><i data-lucide="chevron-right"></i></div>
+          <div class="step"><div class="step-ic"><i data-lucide="brain"></i></div><h4>4. Sentiment</h4><p>FinBERT, DistilRoBERTa-financial, Cardiff RoBERTa, VADER and TextBlob each score the headline from −1 to +1.</p></div>
+          <div class="arrow"><i data-lucide="chevron-right"></i></div>
+          <div class="step gold"><div class="step-ic"><i data-lucide="target"></i></div><h4>5. Ensemble → 1 score</h4><p>Weighted mean of the model scores; label positive ≥ 0.05, negative ≤ −0.05.</p></div>
+          <div class="arrow"><i data-lucide="chevron-right"></i></div>
+          <div class="step"><div class="step-ic"><i data-lucide="bar-chart-3"></i></div><h4>6. Visualise</h4><p>Daily index, trends, sources, topics and models on this dashboard.</p></div>
+        </div>
+        <div class="grid g-2 mt">
+          <div class="card">
+            <div class="card-head"><div><h3><i data-lucide="scale"></i> Ensemble weights</h3><p>Weights are re-normalised over the models available for a headline</p></div></div>
+            <table class="tbl" id="weightTable"><thead><tr><th>Model</th><th>Type</th><th>Weight</th></tr></thead><tbody></tbody></table>
+          </div>
+          <div class="card formula">
+            <div class="card-head"><div><h3><i data-lucide="sigma"></i> Scoring</h3><p>How each number is computed</p></div></div>
+            <ul class="formula-list">
+              <li><b>Transformer score</b><code>s = P(positive) − P(negative)</code></li>
+              <li><b>VADER</b><code>compound score ∈ [−1, 1]</code></li>
+              <li><b>TextBlob</b><code>polarity ∈ [−1, 1]</code></li>
+              <li><b>Ensemble</b><code>E = Σ wᵢ·sᵢ / Σ wᵢ</code></li>
+              <li><b>Agri Sentiment Index</b><code>ASI = (E + 1) × 50</code></li>
+              <li><b>Agreement</b><code>share of models whose label = ensemble label</code></li>
+            </ul>
+            <p class="muted small" id="modeNote"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Sources & references ================= -->
+    <section class="section" id="sources">
+      <div class="container">
+        <div class="section-head"><div><span class="kicker">Data sources</span><h2>Sources & references</h2></div><p class="muted" id="lastRunText"></p></div>
+        <div class="source-grid" id="sourceGrid"></div>
+
+        <h3 class="sub-h"><i data-lucide="book-open"></i> References</h3>
+        <ol class="refs">
+          <li>Araci, D. (2019). FinBERT: Financial sentiment analysis with pre-trained language models. <i>arXiv:1908.10063</i>. Model: <a href="https://huggingface.co/ProsusAI/finbert" target="_blank" rel="noopener">ProsusAI/finbert</a>.</li>
+          <li>Lewis, M., Liu, Y., Goyal, N., et al. (2020). BART: Denoising sequence-to-sequence pre-training for natural language generation, translation, and comprehension. <i>Proceedings of ACL 2020</i>. Model: <a href="https://huggingface.co/facebook/bart-large-mnli" target="_blank" rel="noopener">facebook/bart-large-mnli</a>.</li>
+          <li>Williams, A., Nangia, N., & Bowman, S. (2018). A broad-coverage challenge corpus for sentence understanding through inference. <i>Proceedings of NAACL-HLT 2018</i>.</li>
+          <li>Yin, W., Hay, J., & Roth, D. (2019). Benchmarking zero-shot text classification: Datasets, evaluation and entailment approach. <i>Proceedings of EMNLP-IJCNLP 2019</i>.</li>
+          <li>Liu, Y., Ott, M., Goyal, N., et al. (2019). RoBERTa: A robustly optimized BERT pretraining approach. <i>arXiv:1907.11692</i>.</li>
+          <li>Sanh, V., Debut, L., Chaumond, J., & Wolf, T. (2019). DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter. <i>arXiv:1910.01108</i>. Model: <a href="https://huggingface.co/mrm8488/distilroberta-finetuned-financial-news-sentiment-analysis" target="_blank" rel="noopener">mrm8488/distilroberta-finetuned-financial-news-sentiment-analysis</a>.</li>
+          <li>Malo, P., Sinha, A., Korhonen, P., Wallenius, J., & Takala, P. (2014). Good debt or bad debt: Detecting semantic orientations in economic texts. <i>Journal of the Association for Information Science and Technology, 65</i>(4), 782–796.</li>
+          <li>Loureiro, D., Barbieri, F., Neves, L., Espinosa Anke, L., & Camacho-Collados, J. (2022). TimeLMs: Diachronic language models from Twitter. <i>Proceedings of ACL 2022: System Demonstrations</i>. Model: <a href="https://huggingface.co/cardiffnlp/twitter-roberta-base-sentiment-latest" target="_blank" rel="noopener">cardiffnlp/twitter-roberta-base-sentiment-latest</a>.</li>
+          <li>Hutto, C. J., & Gilbert, E. (2014). VADER: A parsimonious rule-based model for sentiment analysis of social media text. <i>Proceedings of ICWSM 2014</i>.</li>
+          <li>Loria, S. TextBlob: Simplified text processing. <a href="https://textblob.readthedocs.io/" target="_blank" rel="noopener">textblob.readthedocs.io</a>.</li>
+          <li>Wolf, T., Debut, L., Sanh, V., et al. (2020). Transformers: State-of-the-art natural language processing. <i>Proceedings of EMNLP 2020: System Demonstrations</i>.</li>
+          <li>Press Information Bureau, Government of India – <a href="https://pib.gov.in/ViewRss.aspx" target="_blank" rel="noopener">RSS feeds</a>; Ministry of Agriculture & Farmers Welfare – <a href="https://agriwelfare.gov.in/" target="_blank" rel="noopener">agriwelfare.gov.in</a>; AGMARKNET – <a href="https://agmarknet.gov.in/" target="_blank" rel="noopener">agmarknet.gov.in</a>.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ================= Developers ================= -->
+    <section class="section dev-section" id="developers">
+      <div class="container">
+        <div class="section-head center-head"><div><span class="kicker light">Team</span><h2>Developers</h2><p>ICAR-Indian Agricultural Statistics Research Institute, New Delhi</p></div></div>
+        <div class="dev-grid">
+          <article class="dev-card">
+            <div class="avatar"><img src="/static/assets/team/ranjit-kumar-paul.jpg" alt="Dr. Ranjit Kumar Paul" loading="lazy" onerror="this.remove()" /><span>RKP</span></div>
+            <h4>Dr. Ranjit Kumar Paul</h4>
+            <p class="role">ICAR National Fellow</p>
+            <p class="org">ICAR-IASRI, New Delhi</p>
+            <div class="dev-links">
+              <a href="https://scholar.google.com/citations?user=wBWuZJgAAAAJ&amp;hl=en" class="scholar" target="_blank" rel="noopener"><i data-lucide="graduation-cap"></i> Google Scholar</a>
+              <a href="mailto:ranjitstat@gmail.com" class="mail"><i data-lucide="mail"></i> ranjitstat@gmail.com</a>
+            </div>
+          </article>
+          <article class="dev-card">
+            <div class="avatar"><img src="/static/assets/team/md-yeasin.jpg" alt="Dr. Md Yeasin" loading="lazy" onerror="this.remove()" /><span>MY</span></div>
+            <h4>Dr. Md Yeasin</h4>
+            <p class="role">Scientist</p>
+            <p class="org">ICAR-IASRI, New Delhi</p>
+            <div class="dev-links">
+              <a href="https://scholar.google.com/citations?user=xejMKD0AAAAJ&amp;hl=en" class="scholar" target="_blank" rel="noopener"><i data-lucide="graduation-cap"></i> Google Scholar</a>
+              <a href="mailto:yeasin.iasri@gmail.com" class="mail"><i data-lucide="mail"></i> yeasin.iasri@gmail.com</a>
+            </div>
+          </article>
+          <article class="dev-card">
+            <div class="avatar"><img src="/static/assets/team/pushkar-bora.jpg" alt="Pushkar Bora" loading="lazy" onerror="this.remove()" /><span>PB</span></div>
+            <h4>Pushkar Bora</h4>
+            <p class="role">Junior Research Fellow</p>
+            <p class="org">ICAR-IASRI, New Delhi</p>
+            <div class="dev-links">
+              <a href="https://scholar.google.com/citations?user=xVIXGlwAAAAJ&amp;hl=en" class="scholar" target="_blank" rel="noopener"><i data-lucide="graduation-cap"></i> Google Scholar</a>
+              <a href="mailto:borapushkar1999@gmail.com" class="mail"><i data-lucide="mail"></i> borapushkar1999@gmail.com</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= Footer ================= -->
+  <footer class="footer">
+    <div class="footer-wave" aria-hidden="true">
+      <svg viewBox="0 0 1440 60" preserveAspectRatio="none"><path d="M0,30 C360,60 720,0 1080,30 C1260,45 1380,40 1440,30 L1440,60 L0,60 Z"/></svg>
+    </div>
+    <div class="container footer-grid">
+      <div class="f-brand">
+        <div class="brand big"><span class="brand-mark">🌾</span><span>Agri<b>Sentiment</b></span></div>
+        <p>An automated sentiment observatory for Indian agriculture news, developed at ICAR-Indian Agricultural Statistics Research Institute.</p>
+        <p class="addr"><i data-lucide="map-pin"></i> ICAR-IASRI, Library Avenue, PUSA, New Delhi – 110012</p>
+        <a href="https://www.iasri.res.in/" target="_blank" rel="noopener" class="f-link"><i data-lucide="globe"></i> www.iasri.res.in</a>
+      </div>
+      <div>
+        <h5>Explore</h5>
+        <ul>
+          <li><a href="#dashboard">Dashboard</a></li>
+          <li><a href="#insights">Insights</a></li>
+          <li><a href="#news">News feed</a></li>
+          <li><a href="#method">Methodology</a></li>
+          <li><a href="#sources">Sources & references</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Information</h5>
+        <ul>
+          <li><a href="#" data-modal="about">About</a></li>
+          <li><a href="#" data-modal="terms">Terms of Use</a></li>
+          <li><a href="#" data-modal="privacy">Privacy Policy</a></li>
+          <li><a href="#developers">Developers</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Related</h5>
+        <ul>
+          <li><a href="https://icar.org.in/" target="_blank" rel="noopener">ICAR</a></li>
+          <li><a href="https://agriwelfare.gov.in/" target="_blank" rel="noopener">Ministry of Agriculture & FW</a></li>
+          <li><a href="https://pib.gov.in/" target="_blank" rel="noopener">Press Information Bureau</a></li>
+          <li><a href="https://agmarknet.gov.in/" target="_blank" rel="noopener">AGMARKNET</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container visitor-bar" id="visitorBar">
+      <div class="vb-title"><i data-lucide="eye"></i><span>Visitor counter</span></div>
+      <div class="vb-stats">
+        <div class="vb-item"><b id="visTotal">–</b><span>Total visits</span></div>
+        <div class="vb-item"><b id="visUnique">–</b><span>Unique visitors</span></div>
+        <div class="vb-item"><b id="visToday">–</b><span>Visitors today</span></div>
+      </div>
+      <div class="vb-since" id="visSince"></div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© <span id="year"></span> ICAR-Indian Agricultural Statistics Research Institute. All rights reserved.</span>
+      <span class="f-legal"><a href="#" data-modal="about">About</a> · <a href="#" data-modal="terms">Terms</a> · <a href="#" data-modal="privacy">Privacy Policy</a></span>
+    </div>
+  </footer>
+
+  <!-- ================= Modals ================= -->
+  <div class="modal" id="modal" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <button class="modal-close" id="modalClose" aria-label="Close"><i data-lucide="x"></i></button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <template id="tpl-about">
+    <div class="modal-ic"><i data-lucide="info"></i></div>
+    <h3>About this dashboard</h3>
+    <p>The <b>Agricultural News Sentiment Monitor</b> is a research tool of ICAR-Indian Agricultural Statistics Research Institute (ICAR-IASRI), New Delhi. It collects agriculture and agri-market news from government sources such as the Press Information Bureau and from established Indian newspapers, keeps only agriculture-relevant headlines, and measures their tone with an ensemble of five sentiment models.</p>
+    <p>The resulting <b>Agri Sentiment Index</b> is intended to support research on how news sentiment relates to agricultural prices, markets, production and policy, and to give policy makers and researchers a quick, transparent view of the information environment around Indian agriculture.</p>
+    <p>Data are refreshed automatically every day. Headlines and links belong to their respective publishers; this dashboard displays only titles, short summaries and links to the original articles.</p>
+  </template>
+  <template id="tpl-terms">
+    <div class="modal-ic"><i data-lucide="file-check-2"></i></div>
+    <h3>Terms of Use</h3>
+    <ol>
+      <li><b>Research purpose.</b> The dashboard and its scores are provided for research, education and general information only. They are not official statistics, forecasts, investment or trading advice.</li>
+      <li><b>Automated scores.</b> Sentiment labels are generated automatically by machine-learning models and can be wrong, particularly for sarcasm, mixed news or regional context. Please verify with the original article before drawing conclusions.</li>
+      <li><b>Third-party content.</b> News headlines, summaries and links remain the property of their publishers. Follow the link to read the full article on the publisher's site and respect its terms.</li>
+      <li><b>Use of data.</b> You may cite and download aggregated results for non-commercial research with appropriate acknowledgement of ICAR-IASRI, New Delhi.</li>
+      <li><b>No warranty.</b> The service is provided "as is", without warranty of availability, accuracy or completeness. ICAR-IASRI is not liable for decisions made on the basis of this dashboard.</li>
+      <li><b>Changes.</b> These terms, sources and methods may be updated as the research evolves.</li>
+    </ol>
+  </template>
+  <template id="tpl-privacy">
+    <div class="modal-ic"><i data-lucide="shield-check"></i></div>
+    <h3>Privacy Policy</h3>
+    <p><b>We do not collect personal data.</b> The dashboard needs no account or sign-in, and it does not use cookies, advertising or third-party tracking.</p>
+    <ul>
+      <li><b>What is stored:</b> only public news headlines, summaries, links, publication dates and the model scores computed from them.</li>
+      <li><b>Your browser:</b> your light/dark theme choice may be kept in your own browser's local storage. It never leaves your device.</li>
+      <li><b>Visitor counter:</b> to count visits, your browser keeps a random code (not linked to your name, email or IP address) in its local storage. Only a one-way scrambled version of that code and the date are stored on our server, to show total, unique and daily visitor numbers. Clearing your browser data resets it.</li>
+      <li><b>Server logs:</b> the web server may keep standard technical logs (such as IP address and time of request) for security and troubleshooting; these are not shared or used to identify visitors.</li>
+      <li><b>Third-party resources:</b> web fonts are loaded from Google Fonts, which may see your IP address when your browser requests them. Charts and icons are served from this website itself.</li>
+      <li><b>External links:</b> links open the publisher's site, which has its own privacy policy.</li>
+    </ul>
+    <p>Questions about this policy can be sent to the developers listed on this page.</p>
+  </template>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
